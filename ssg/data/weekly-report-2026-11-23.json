@@ -14,7 +14,7 @@
     {"priority":"P1","action":"Flow sipariş güncelleme otomasyonunu test ortamında çalıştır.","kpi":"Akış başarı oranı ve gecikme"},
     {"priority":"P2","action":"Özel uygulama token izinlerini ve webhook loglarını gözden geçir.","kpi":"API hata oranı"},
     {"priority":"P2","action":"Sidekick ürün alanı analizini sipariş raporuyla doğrula.","kpi":"Veri tutarlılığı"},
-    {"priority":"P2","action":"Okay Zeytin ve ill mio bambino için GA4 sipariş/gelir mutabakatını tamamla.","kpi":"Sipariş ve gelir farkı"}
+    {"priority":"P2","action":"GA4 satın alma kayıtlarınızı aynı tarih aralığı, saat dilimi ve işlem kimliği üzerinden mağazanızdaki gerçek siparişlerle karşılaştırın. Test siparişlerini ayrı işaretleyin.","kpi":"Sipariş ve gelir farkı"}
   ],
   "slug":"2026-11-23"
 }
