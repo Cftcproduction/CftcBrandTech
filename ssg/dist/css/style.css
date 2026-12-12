@@ -973,18 +973,28 @@ breadcrumbs
 backgrounds
 
 ------------------------------------------- */
+/* Keep dark sections readable when the browser cannot composite backdrop filters. */
 .mil-dark-bg {
   position: relative;
+  background-color: #111;
 }
-.mil-dark-bg:before {
-  content: "";
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  pointer-events: none;
-  z-index: 2;
-  -webkit-backdrop-filter: invert(100%);
-  backdrop-filter: invert(100%);
+
+@media screen and (min-width: 993px) {
+  @supports ((backdrop-filter: invert(100%)) or (-webkit-backdrop-filter: invert(100%))) {
+    .mil-dark-bg {
+      background-color: transparent;
+    }
+    .mil-dark-bg:before {
+      content: "";
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      pointer-events: none;
+      z-index: 2;
+      -webkit-backdrop-filter: invert(100%);
+      backdrop-filter: invert(100%);
+    }
+  }
 }
 .mil-dark-bg .mi-invert-fix {
   height: 100%;
@@ -1942,6 +1952,7 @@ banner
 }
 
 .mil-hero-summary {
+  color: rgba(255, 255, 255, 0.75);
   max-width: 650px;
   font-size: 17px;
   line-height: 1.75;
