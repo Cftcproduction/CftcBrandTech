@@ -5068,6 +5068,12 @@ AEO content
   line-height: 1.6;
 }
 
+#faq-baslik {
+  font-size: 36px;
+  font-size: clamp(30px, 4vw, 42px);
+  line-height: 1.2;
+}
+
 .mil-aeo-faq details {
   border-top: 1px solid rgba(0, 0, 0, 0.15);
 }
