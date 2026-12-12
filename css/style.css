@@ -746,13 +746,6 @@ button
   font-family: "Outfit", sans-serif;
 }
 
-.mil-services-button.mil-button,
-.mil-services-button.mil-button:hover,
-.mil-services-button.mil-button:focus-visible {
-  background-color: #c51c22;
-  color: #fff;
-}
-
 .mil-button span {
   white-space: nowrap;
 }
@@ -976,7 +969,7 @@ backgrounds
 /* Keep dark sections readable when the browser cannot composite backdrop filters. */
 .mil-dark-bg {
   position: relative;
-  background-color: #111;
+  background-color: #000;
 }
 
 @media screen and (min-width: 993px) {
@@ -1952,7 +1945,6 @@ banner
 }
 
 .mil-hero-summary {
-  color: rgba(255, 255, 255, 0.75);
   max-width: 650px;
   font-size: 17px;
   line-height: 1.75;
