@@ -131,7 +131,7 @@ $(function () {
     anchor scroll
 
     ***************************/
-  $(document).on("click", 'a[href^="#"]', function (event) {
+  $(document).on("click", 'a[href^="#"]:not(.skip-link)', function (event) {
     const href = $(this).attr("href");
 
     // Sadece # ise (kategori butonların gibi) hiçbir şey yapma, hatayı da engelle

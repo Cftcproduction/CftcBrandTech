@@ -471,6 +471,13 @@ link
 button
 
 ------------------------------------------- */
+.mil-services-button.mil-button,
+.mil-services-button.mil-button:hover,
+.mil-services-button.mil-button:focus-visible {
+  background-color: #c51c22;
+  color: #fff;
+}
+
 .mil-button {
     cursor: pointer;
     display: inline-flex;

@@ -6,6 +6,12 @@ const projectRoot = path.join(__dirname, "..");
 const distRoot = path.join(ssgRoot, "dist");
 
 const SITE_URL = "https://www.cftcbrandtech.com";
+const homepage = fs.readFileSync(path.join(projectRoot, "index.html"), "utf8");
+const organization = [...homepage.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+  .map((match) => JSON.parse(match[1]))
+  .flatMap((schema) => schema["@graph"] || [schema])
+  .find((schema) => schema["@type"] === "Organization" && schema["@id"] === `${SITE_URL}/#organization`);
+if (!organization) throw new Error("Homepage Organization schema is missing");
 const { tools, navigationLinks, renderPage } = require('./tools');
 
 const blogDataPath = path.join(ssgRoot, "data", "blog.json");
@@ -122,6 +128,7 @@ function normalizeCategory(value = "") {
 function renderTokens(template, data = {}) {
   return String(template).replace(/\{\{(.*?)\}\}/g, (match, key) => {
     const cleanKey = key.trim();
+    if (cleanKey === "organizationSchema") return JSON.stringify(organization, null, 2);
     return data[cleanKey] ?? "";
   });
 }
@@ -467,6 +474,9 @@ function buildProjectPages() {
       gallery: renderGallery(project),
       link: project.link || "#",
       videoBlock: renderVideo(project),
+      relatedService: ["villavillage-website-redesign", "okay-zeytin-website", "il-mio-bambino-website"].includes(project.slug)
+        ? '            <p class="mil-up mil-mb-30"><a href="/website-development/">Web tasarım ve geliştirme hizmetimizi inceleyin</a> veya <a href="/contact/" data-no-swup>projeniz için bizimle görüşün</a>.</p>\n'
+        : "",
       video: project.video || "",
       prevProjectUrl: `/projects/${prev.slug}/`,
       nextProjectUrl: `/projects/${next.slug}/`,
@@ -590,6 +600,8 @@ function buildBlogPages() {
   const popularPostsHtml = shuffle(posts).slice(0, 2).map(renderPopularPost).join("");
 
   let listHtml = renderTokens(listTemplate, {
+    seoTitle: "Markalaşma, Web Tasarımı ve Dijital Pazarlama Blogu | CFTC BrandTech",
+    seoDescription: "Markalaşma, web geliştirme, SEO ve dijital pazarlama üzerine CFTC BrandTech rehberlerini ve makalelerini inceleyin.",
     posts: postsHtml,
     popularPosts: popularPostsHtml,
     canonical: `${SITE_URL}/blog/`,
@@ -612,17 +624,18 @@ function buildReports() {
     .reduce((all, report) => { all.set(String(report.slug || report.date || report.title), report); return all; }, new Map())
     .values();
   const sortedReports = [...reports].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
-  if (!sortedReports.length) return;
+  if (!sortedReports.length) return [];
   const blogTemplate = fs.readFileSync(path.join(ssgRoot, "templates", "blog.html"), "utf8");
   const detailTemplate = fs.readFileSync(path.join(ssgRoot, "templates", "blog-detail.html"), "utf8");
   const esc = escapeHtml;
   const cards = sortedReports.map((report) => { const metrics=(report.key_metrics||[]).slice(0,3).map(m=>`<span class="mil-report-metric"><b>${esc(m.metric||m.name||"")}</b></span>`).join(""); const count=(report.insights||[]).length; return `<div class="col-lg-12 js-report-card" data-date="${esc(report.date||"")}" data-search="${esc([report.title,report.summary,...(report.insights||[]).map(i=>i.change||i.title),...(report.recommendations||[]).map(r=>r.action||r.task)].join(" "))}"><a href="/reports/${esc(report.slug || report.date)}/" class="mil-blog-card mil-blog-card-hori mil-more mil-mb-60"><div class="mil-post-descr"><div class="mil-labels mil-up mil-mb-30"><div class="mil-label mil-upper mil-accent">Güncel Haberler</div><div class="mil-label mil-upper">${esc(report.date||"")}</div></div><h4 class="mil-up mil-mb-30">${esc(report.title||"Haftalık Dijital Rapor")}</h4><p class="mil-post-text mil-up mil-mb-30">${esc(report.summary||"")}</p><div class="mil-report-metrics">${metrics}<span class="mil-report-metric"><b>${count} içgörü</b></span></div><div class="mil-link mil-dark mil-arrow-place mil-up"><span>Detayları incele</span></div></div></a></div>`; }).join("\n");
   const controls = `<div class="mil-report-tools mil-mb-60"><input id="reportSearch" class="mil-input" type="search" placeholder="Haberlerde ara..." aria-label="Güncel haberlerde ara"><div class="mil-adaptive-right"><ul class="mil-Kategori-list mil-report-filters"><li><button type="button" data-period="all" class="mil-active">TÜM RAPORLAR</button></li><li><button type="button" data-period="year">BU YIL</button></li><li><button type="button" data-period="older">ÖNCEKİ RAPORLAR</button></li></ul></div><p id="reportEmpty" class="mil-light-soft" hidden>Aramanızla eşleşen haber bulunamadı.</p></div>`;
   const popular = sortedReports.slice(0, 2).map((report) => `<div class="col-lg-6"><a href="/reports/${esc(report.slug || report.date)}/" class="mil-blog-card mil-mb-60"><div class="mil-post-descr"><div class="mil-labels mil-up mil-mb-30"><div class="mil-label mil-upper mil-accent">Güncel Haberler</div><div class="mil-label mil-upper">${esc(report.date||"")}</div></div><h4 class="mil-up mil-mb-30">${esc(report.title||"Haftalık Dijital Rapor")}</h4><p class="mil-post-text mil-up">${esc(report.summary||"")}</p></div></a></div>`).join("");
-  let index = renderTokens(blogTemplate, { posts: controls + cards, popularPosts: popular, canonical: `${SITE_URL}/reports/`, siteUrl: SITE_URL });
-  index = index.replace('Popüler Makaleler:', 'Popüler Haberler:').replace(/<title>[\s\S]*?<\/title>/, "<title>CFTCbrandtech Güncel Haberler ve Dijital Raporlar</title>").replace(/<h1[^>]*>[\s\S]*?<\/h1>/, '<h1 class="mil-up">Güncel Haberler</h1>').replace(/<section id="blog-categories">[\s\S]*?<div class="mil-report-tools/, '<section id="blog-categories"><div class="container mil-p-120-120"><div class="row"><div class="mil-report-tools').replace('</head>', '<style>.mil-report-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-bottom:30px}.mil-report-metric{display:block;padding:16px 14px;border:1px solid rgba(0,0,0,.12);min-height:58px}.mil-report-metric b{font-size:14px;line-height:1.35;display:block}.mil-report-tools{display:flex;align-items:center;gap:28px;flex-wrap:wrap}.mil-report-tools .mil-input{background:transparent;border:0;border-bottom:1px solid rgba(0,0,0,.18);color:inherit;padding:14px 4px;min-height:50px;flex:1;min-width:240px}.mil-report-filters{margin:0}.mil-report-filters button{cursor:pointer}.mil-report-filters button.mil-active{background:#ff2b2b;color:#fff}</style></head>').replace('</body>', '<script>const q=document.getElementById("reportSearch"),e=document.getElementById("reportEmpty");let v="all";function f(){const t=(q.value||"").toLowerCase(),y=new Date().getFullYear(),c=[...document.querySelectorAll(".js-report-card")];let n=0;c.forEach(x=>{const ok=(x.dataset.search||"").toLowerCase().includes(t),d=x.dataset.date||"",yr=d.startsWith(String(y)),show=ok&&(v==="all"||(v==="year"&&yr)||(v==="older"&&!yr));x.hidden=!show;if(show)n++});e.hidden=n!==0}q&&q.addEventListener("input",f);document.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{v=b.dataset.period;document.querySelectorAll("[data-period]").forEach(x=>x.classList.toggle("mil-active",x===b));f()}));</script></body>');
+  let index = renderTokens(blogTemplate, { posts: controls + cards, popularPosts: popular, canonical: `${SITE_URL}/reports/`, siteUrl: SITE_URL, seoTitle: "Güncel Haberler ve Dijital Pazarlama Raporları | CFTC BrandTech", seoDescription: "Dijital pazarlama, SEO ve ölçümleme gündemini haftalık raporlar, öne çıkan değişiklikler ve uygulama önerileriyle takip edin." });
+  index = index.replace('Popüler Makaleler:', 'Popüler Haberler:').replace(/<h1[^>]*>[\s\S]*?<\/h1>/, '<h1 class="mil-up">Güncel Haberler</h1>').replace(/<section id="blog-categories">[\s\S]*?<div class="mil-report-tools/, '<section id="blog-categories"><div class="container mil-p-120-120"><div class="row"><div class="mil-report-tools').replace('</head>', '<style>.mil-report-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-bottom:30px}.mil-report-metric{display:block;padding:16px 14px;border:1px solid rgba(0,0,0,.12);min-height:58px}.mil-report-metric b{font-size:14px;line-height:1.35;display:block}.mil-report-tools{display:flex;align-items:center;gap:28px;flex-wrap:wrap}.mil-report-tools .mil-input{background:transparent;border:0;border-bottom:1px solid rgba(0,0,0,.18);color:inherit;padding:14px 4px;min-height:50px;flex:1;min-width:240px}.mil-report-filters{margin:0}.mil-report-filters button{cursor:pointer}.mil-report-filters button.mil-active{background:#ff2b2b;color:#fff}</style></head>').replace('</body>', '<script>const q=document.getElementById("reportSearch"),e=document.getElementById("reportEmpty");let v="all";function f(){const t=(q.value||"").toLowerCase(),y=new Date().getFullYear(),c=[...document.querySelectorAll(".js-report-card")];let n=0;c.forEach(x=>{const ok=(x.dataset.search||"").toLowerCase().includes(t),d=x.dataset.date||"",yr=d.startsWith(String(y)),show=ok&&(v==="all"||(v==="year"&&yr)||(v==="older"&&!yr));x.hidden=!show;if(show)n++});e.hidden=n!==0}q&&q.addEventListener("input",f);document.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{v=b.dataset.period;document.querySelectorAll("[data-period]").forEach(x=>x.classList.toggle("mil-active",x===b));f()}));</script></body>');
   ensureDir(path.join(distRoot, "reports")); index=index.replace(/(<li class="mil-has-children"><a href="\/reports\/">Güncel Haberler<\/a><\/li>\s*){2,}/g, "$1"); fs.writeFileSync(path.join(distRoot, "reports", "index.html"), normalizeInternalLinks(index), "utf8");
-  sortedReports.forEach((report) => { const slug = report.slug || report.date; const metricHtml=(report.key_metrics||[]).map(m=>`<li><strong>${esc(m.metric||m.name||"")}</strong><br>${esc(m.purpose||m.formula||"")}<br><span>${esc(m.target||m.note||"")}</span></li>`).join(""); const insightHtml=(report.insights||[]).map(i=>`<div class="mil-mb-30"><p class="mil-up"><strong>${esc(i.date||"")}</strong> — ${esc(i.change||i.title||"")}</p><p class="mil-up">${esc(i.why_it_matters||i.importance||"")}</p><p class="mil-light-soft mil-up"><b>Kontrol:</b> ${esc(i.test||"")}</p><p class="mil-light-soft mil-up"><b>KPIs:</b> ${esc((i.kpis||[]).join(", "))}</p></div>`).join(""); const recs=(report.recommendations||[]).map(r=>`<li><strong>${esc(r.priority||"")}</strong> — ${esc(r.action||r.task||"")}<br><span class="mil-light-soft">KPI: ${esc(r.kpi||(r.kpis||[]).join(", ")||"")}</span></li>`).join(""); const sources=(report.sources||[]).map(x=>`<li><a href="${esc(x.url||"#")}" target="_blank" rel="noopener noreferrer">${esc(x.title||x.url||"Kaynak")}</a><br><span class="mil-light-soft">${esc(x.copyright_note||"")}</span></li>`).join(""); const content=`<p class="mil-up mil-mb-30">${esc(report.summary||"")}</p><h4 class="mil-up mil-mb-30">Bu haftanın KPI çerçevesi</h4><ul class="mil-list mil-dark mil-up mil-mb-60">${metricHtml}</ul><h4 class="mil-up mil-mb-30">Haftanın içgörüleri</h4>${insightHtml}<h4 class="mil-up mil-mb-30">Önerilen aksiyonlar</h4><ul class="mil-list mil-dark mil-up mil-mb-60">${recs}</ul><h4 class="mil-up mil-mb-30">Kaynaklar ve telif notları</h4><ul class="mil-list mil-dark mil-up">${sources}</ul><p class="mil-light-soft mil-mt-30">${esc(report.copyright_notes||"")}</p>`; const canonical=`${SITE_URL}/reports/${slug}/`; let html=renderTokens(detailTemplate,{slug,title:report.title||"Haftalık Dijital Rapor",category:"Güncel Haberler",date:report.date||"",author:"CFTC BrandTech",readingMinutes:"",seoTitle:report.title||"Haftalık Dijital Rapor",seoDescription:report.summary||"",image:"/img/partners/cftc-logo.svg",content,canonical,siteUrl:SITE_URL}); html=html.replaceAll(`${SITE_URL}/blog/${slug}/`, canonical).replace(/<li><a href="\/blog\/">Blog<\/a><\/li>/, `<li><a href="/reports/">Güncel Haberler</a></li>`).replace(/(<a href="\/blog\/">Blog<\/a>\s*<\/li>)/g, `$1\n                  <li class="mil-has-children"><a href="/reports/">Güncel Haberler</a></li>`).replace(/<div class="mil-image-frame mil-horizontal mil-up">[\s\S]*?<\/div>\s*<div class="mil-info/, '<div class="mil-info'); const dir=path.join(distRoot,"reports",slug); ensureDir(dir); fs.writeFileSync(path.join(dir,"index.html"),normalizeInternalLinks(html),"utf8"); });
+  sortedReports.forEach((report) => { const slug = report.slug || report.date; const metricHtml=(report.key_metrics||[]).map(m=>`<li><strong>${esc(m.metric||m.name||"")}</strong><br>${esc(m.purpose||m.formula||"")}<br><span>${esc(m.target||m.note||"")}</span></li>`).join(""); const insightHtml=(report.insights||[]).map(i=>`<div class="mil-mb-30"><p class="mil-up"><strong>${esc(i.date||"")}</strong> — ${esc(i.change||i.title||"")}</p><p class="mil-up">${esc(i.why_it_matters||i.importance||"")}</p><p class="mil-light-soft mil-up"><b>Kontrol:</b> ${esc(i.test||"")}</p><p class="mil-light-soft mil-up"><b>KPIs:</b> ${esc((i.kpis||[]).join(", "))}</p></div>`).join(""); const recs=(report.recommendations||[]).map(r=>`<li><strong>${esc(r.priority||"")}</strong> — ${esc(r.action||r.task||"")}<br><span class="mil-light-soft">KPI: ${esc(r.kpi||(r.kpis||[]).join(", ")||"")}</span></li>`).join(""); const sources=(report.sources||[]).map(x=>`<li><a href="${esc(x.url||"#")}" target="_blank" rel="noopener noreferrer">${esc(x.title||x.url||"Kaynak")}</a><br><span class="mil-light-soft">${esc(x.copyright_note||"")}</span></li>`).join(""); const content=`<p class="mil-up mil-mb-30">${esc(report.summary||"")}</p><h4 class="mil-up mil-mb-30">Bu haftanın KPI çerçevesi</h4><ul class="mil-list mil-dark mil-up mil-mb-60">${metricHtml}</ul><h4 class="mil-up mil-mb-30">Haftanın içgörüleri</h4>${insightHtml}<h4 class="mil-up mil-mb-30">Önerilen aksiyonlar</h4><ul class="mil-list mil-dark mil-up mil-mb-60">${recs}</ul><h4 class="mil-up mil-mb-30">Kaynaklar ve telif notları</h4><ul class="mil-list mil-dark mil-up">${sources}</ul><p class="mil-light-soft mil-mt-30">${esc(report.copyright_notes||"")}</p>`; const canonical=`${SITE_URL}/reports/${slug}/`; let html=renderTokens(detailTemplate,{slug,title:report.title||"Haftalık Dijital Rapor",category:"Güncel Haberler",date:report.date||"",author:"CFTC BrandTech",readingMinutes:"",seoTitle:esc(`${report.title || "Haftalık Dijital Rapor"} | ${report.date || slug}`),seoDescription:esc(report.summary || ""),image:"/img/partners/cftc-logo.svg",content,canonical,siteUrl:SITE_URL}); html=html.replaceAll(`${SITE_URL}/blog/${slug}/`, canonical).replace(/<li><a href="\/blog\/">Blog<\/a><\/li>/, `<li><a href="/reports/">Güncel Haberler</a></li>`).replace(/(<a href="\/blog\/">Blog<\/a>\s*<\/li>)/g, `$1\n                  <li class="mil-has-children"><a href="/reports/">Güncel Haberler</a></li>`).replace(/<div class="mil-image-frame mil-horizontal mil-up">[\s\S]*?<\/div>\s*<div class="mil-info/, '<div class="mil-info'); const dir=path.join(distRoot,"reports",slug); ensureDir(dir); fs.writeFileSync(path.join(dir,"index.html"),normalizeInternalLinks(html),"utf8"); });
+  return sortedReports;
 }
 
 function formatDate(date = new Date()) {
@@ -684,7 +697,7 @@ function createSitemapUrl(loc, lastmod = formatDate()) {
   </url>`;
 }
 
-function buildSitemap() {
+function buildSitemap(reports) {
   const today = formatDate();
   const posts = readJson(blogDataPath, []);
   const projects = readJson(projectsDataPath, []);
@@ -710,10 +723,19 @@ function buildSitemap() {
     })
     .join("");
 
+  const reportUrls = reports.length
+    ? createSitemapUrl(`${SITE_URL}/reports/`, reports[0].date) +
+      reports.map((report) => createSitemapUrl(
+        `${SITE_URL}/reports/${report.slug || report.date}/`, report.updatedAt || report.date,
+      )).join("")
+    : "";
+
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${staticUrls}
 ${blogUrls}
+${createSitemapUrl(`${SITE_URL}/blog/`, posts.map((post) => post.updatedAt || post.date).filter(Boolean).sort().at(-1))}
+${reportUrls}
 ${projectUrls}
 </urlset>`;
 
@@ -753,8 +775,8 @@ copyAssets();
 copyStaticHtmlPages();
 buildProjectPages();
 buildBlogPages();
-buildReports();
-buildSitemap();
+const reports = buildReports();
+buildSitemap(reports);
 buildRobotsTxt();
 
 

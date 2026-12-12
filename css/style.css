@@ -110,8 +110,8 @@ p.s. I am available for Freelance hire (UI design, web development). email: mill
 @font-face {
   font-family: "Outfit";
   src:
-    url("/fonts/Outfit-Semibold.woff2") format("woff2"),
-    url("/fonts/Outfit-Semibold.woff") format("woff");
+    url("/fonts/Outfit-SemiBold.woff2") format("woff2"),
+    url("/fonts/Outfit-SemiBold.woff") format("woff");
   font-weight: 700;
   font-display: swap;
   font-style: normal;
@@ -214,6 +214,16 @@ body {
   -ms-flex-pack: justify;
   justify-content: end;
   height: 100%;
+}
+
+.mil-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .skip-link {
@@ -734,6 +744,13 @@ button
   background-color: inherit;
   border: none;
   font-family: "Outfit", sans-serif;
+}
+
+.mil-services-button.mil-button,
+.mil-services-button.mil-button:hover,
+.mil-services-button.mil-button:focus-visible {
+  background-color: #c51c22;
+  color: #fff;
 }
 
 .mil-button span {
